@@ -153,7 +153,6 @@ def qaqc_post_inspection_automation():
 
         win.child_window(auto_id="WidgetScroller", control_type="Pane").wait("visible", timeout=30)
         set_text(win, "barcode", row['Pole Barcode'])
-        # win.print_control_identifiers()
         if row["Barcode Photo"] == "Yes":
             add_photo(win, "PoleBarcodePhoto")
         if row["Site Photo"] == "Yes":
@@ -169,3 +168,16 @@ def qaqc_post_inspection_automation():
         add_inspection(win)
         if int(row['Observation Photo(s)']) > 0:
             add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
+
+        ######### EXIT WITHOUT SAVING FOR NOW
+        # exit = win.child_window(auto_id="LeftBtn0", control_type="Button")
+        # exit.set_focus()
+        # exit.invoke()
+        # exitConf = win.child_window(auto_id="PART_NegativeButton", control_type="Button")
+        # exitConf.set_focus()
+        # exitConf.invoke()
+        # exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
+        # exitConfConf.set_focus()
+        # exitConfConf.invoke()
+        
+        
