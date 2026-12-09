@@ -121,14 +121,16 @@ def add_inspection(win):
         addFindings.set_focus()
         addFindings.invoke()
 
-def add_observation(win, numObservations=1):
+def add_observation(win, numObservations, observationComments):
     addObservation = win.child_window(auto_id="Additonalphotoszz0").child_window(auto_id="RowAddBtn", control_type="Button")
     addObservation.set_focus()
     addObservation.invoke()
 
+    comments = observationComments.split("|")
+
     for i in range(numObservations):
-        set_text(win, "PhotoDescription", "This is an TEST observation comment.")
-        add_photo(win)
+        set_text(win, "PhotoDescription", comments[i])
+        add_photo(win, "otherMakeReadyPhoto_302e_dac_3ee")
         nextPhoto = win.child_window(title="Tap Here", control_type="Button")
         nextPhoto.set_focus()
         nextPhoto.invoke()
@@ -143,23 +145,27 @@ def add_observation(win, numObservations=1):
 
 def qaqc_post_inspection_automation():
     rows = load_rows(Path(r"C:\Users\ShubhiBhoora\repositories\APEX-automation\test.xlsx").with_name("test.xlsx"))
-    row = rows[0]
 
     win = login_and_load_app()
 
-    selectForm(win, "QA/QC Post-Inspection Form")
+    for row in rows:
+        selectForm(win, "QA/QC Post-Inspection Form")
 
-    win.child_window(auto_id="WidgetScroller", control_type="Pane").wait("visible", timeout=30)
-    set_text(win, "barcode", row['Pole Barcode'])
-    win.print_control_identifiers()
-    # add_photo(win)
+        win.child_window(auto_id="WidgetScroller", control_type="Pane").wait("visible", timeout=30)
+        set_text(win, "barcode", row['Pole Barcode'])
+        # win.print_control_identifiers()
+        if row["Barcode Photo"] == "Yes":
+            add_photo(win, "PoleBarcodePhoto")
+        if row["Site Photo"] == "Yes":
+            add_photo(win, "WorkLocationPhoto")
 
-    # set_text(win, "user", row['Inspector Name'])
-    # set_text(win, "company", row['Inspector Company'])
-    # win.type_keys("{TAB}")
-    # set_date(win, "date", row['Inspection Date+Time'].split(" ")[0], row['Inspection Date+Time'].split(" ")[1])
-    # win.type_keys("{TAB}")
-    # set_date(win, "Latestreviewdate", row['Latest Review Date+Time'].split(" ")[0], row['Latest Review Date+Time'].split(" ")[1])
+        # set_text(win, "user", row['Inspector Name'])
+        # set_text(win, "company", row['Inspector Company'])
+        # win.type_keys("{TAB}")
+        # set_date(win, "date", row['Inspection Date+Time'].split(" ")[0], row['Inspection Date+Time'].split(" ")[1])
+        # win.type_keys("{TAB}")
+        # set_date(win, "Latestreviewdate", row['Latest Review Date+Time'].split(" ")[0], row['Latest Review Date+Time'].split(" ")[1])
 
-    add_inspection(win)
-    # add_observation(win)
+        add_inspection(win)
+        if int(row['Observation Photo(s)']) > 0:
+            add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
