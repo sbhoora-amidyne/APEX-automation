@@ -1,0 +1,3 @@
+from automations.QAQC_post_inspection import qaqc_post_inspection_automation
+
+qaqc_post_inspection_automation()
