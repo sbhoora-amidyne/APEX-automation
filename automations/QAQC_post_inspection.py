@@ -9,7 +9,7 @@ def focused():
     return UIAWrapper(UIAElementInfo(IUIA().iuia.GetFocusedElement()))
 
 def set_date(win, sid, date=None, time=None):
-    """date: 'DD-MMM-YYYY', time: 'HH:MM:AM/PM'"""
+    """date: 'DD-MMM-YYYY', time: 'HH:MM:{AM/PM}'"""
     day, month, year = date.split("-")
     hour, minute, ampm = time.split(":")
     sec = win.child_window(auto_id=sid)
@@ -26,7 +26,6 @@ def set_date(win, sid, date=None, time=None):
     d.type_keys("^a{DELETE}")
     d.type_keys(hour)
     d.type_keys("{TAB}")
-    d.type_keys("^a{DELETE}")
     d.type_keys(minute)
     d.type_keys("{TAB}")
     if (ampm.upper() == "AM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12:02d}:{int(minute):02d}") or (ampm.upper() == "PM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12 + 12:02d}:{int(minute):02d}"):
@@ -158,26 +157,45 @@ def qaqc_post_inspection_automation():
         if row["Site Photo"] == "Yes":
             add_photo(win, "WorkLocationPhoto")
 
-        # set_text(win, "user", row['Inspector Name'])
-        # set_text(win, "company", row['Inspector Company'])
-        # win.type_keys("{TAB}")
-        # set_date(win, "date", row['Inspection Date+Time'].split(" ")[0], row['Inspection Date+Time'].split(" ")[1])
-        # win.type_keys("{TAB}")
-        # set_date(win, "Latestreviewdate", row['Latest Review Date+Time'].split(" ")[0], row['Latest Review Date+Time'].split(" ")[1])
+        set_text(win, "user", row['Inspector Name'])
+        set_text(win, "company", row['Inspector Company'])
+        
+        win.type_keys("{TAB}")
+        if row['Inspection Date+Time'] == "" and row['Inspection Date+Time'] == "":
+            day   = win.child_window(auto_id="PART_Day",   control_type="Edit").window_text()
+            month = win.child_window(auto_id="PART_Month", control_type="Edit").window_text()
+            year  = win.child_window(auto_id="PART_Year",  control_type="Edit").window_text()
+            
+            win.type_keys("{TAB 3}")
+            
+            hour = win.child_window(auto_id="PART_Hours",   control_type="Edit").window_text()
+            min = win.child_window(auto_id="PART_Minutes", control_type="Edit").window_text()
+            ampm_btn = win.child_window(auto_id="PART_AmPm", control_type="Button")
+            ampm = ampm_btn.window_text()
 
-        add_inspection(win)
-        if int(row['Observation Photo(s)']) > 0:
-            add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
+            print(f"{hour}:{min}:{ampm}")
+            
+            win.type_keys("{TAB 3}")
+            
+            set_date(win, "Latestreviewdate", f"{day}-{month}-{year}" , f"{hour}:{min}:{ampm}")
+        else:
+            set_date(win, "date", row['Inspection Date+Time'].split(" ")[0], row['Inspection Date+Time'].split(" ")[1])
+            win.type_keys("{TAB}")
+            set_date(win, "Latestreviewdate", row['Latest Review Date+Time'].split(" ")[0], row['Latest Review Date+Time'].split(" ")[1])
 
-        ######### EXIT WITHOUT SAVING FOR NOW
-        # exit = win.child_window(auto_id="LeftBtn0", control_type="Button")
-        # exit.set_focus()
-        # exit.invoke()
-        # exitConf = win.child_window(auto_id="PART_NegativeButton", control_type="Button")
-        # exitConf.set_focus()
-        # exitConf.invoke()
-        # exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
-        # exitConfConf.set_focus()
-        # exitConfConf.invoke()
+        # add_inspection(win)
+        # if int(row['Observation Photo(s)']) > 0:
+        #     add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
+
+        # ######### EXIT WITHOUT SAVING FOR NOW
+        exit = win.child_window(auto_id="LeftBtn0", control_type="Button")
+        exit.set_focus()
+        exit.invoke()
+        exitConf = win.child_window(auto_id="PART_NegativeButton", control_type="Button")
+        exitConf.set_focus()
+        exitConf.invoke()
+        exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
+        exitConfConf.set_focus()
+        exitConfConf.invoke()
         
         
