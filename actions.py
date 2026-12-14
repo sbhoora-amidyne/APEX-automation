@@ -71,3 +71,47 @@ def choose_file(win, button, file_path, timeout=30):
     name_box = dlg.child_window(auto_id="1148", control_type="Edit")   # "File name:" box
     name_box.set_edit_text(file_path)
     name_box.type_keys("{ENTER}")
+
+
+###### APEX FORM ACTIONS ######
+
+def set_text(win, sid, text):
+    box = win.child_window(auto_id=sid).child_window(auto_id="Answer", control_type="Edit")
+    box.set_focus()
+    box.type_keys("^a{DELETE}")
+    box.type_keys(text, with_spaces=True)
+
+def set_date(win, sid, date=None, time=None):
+    """date: 'DD-MMM-YYYY', time: 'HH:MM:{AM/PM}'"""
+    day, month, year = date.split("-")
+    hour, minute, ampm = time.split(":")
+    sec = win.child_window(auto_id=sid)
+
+    d = sec.child_window(auto_id="PART_DateText", control_type="Edit")
+    d.type_keys("^a{DELETE}")
+    d.type_keys(day)
+    d.type_keys("{TAB}")
+    d.type_keys("^a{DELETE}")
+    d.type_keys(month)
+    d.type_keys("{TAB}")
+    d.type_keys(year)
+    d.type_keys("{TAB}")
+    d.type_keys("^a{DELETE}")
+    d.type_keys(hour)
+    d.type_keys("{TAB}")
+    d.type_keys(minute)
+    d.type_keys("{TAB}")
+    if (ampm.upper() == "AM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12:02d}:{int(minute):02d}") or (ampm.upper() == "PM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12 + 12:02d}:{int(minute):02d}"):
+        d.type_keys("{ENTER}")
+
+
+def exit_without_save(win):
+        exit = win.child_window(auto_id="LeftBtn0", control_type="Button")
+        exit.set_focus()
+        exit.invoke()
+        exitConf = win.child_window(auto_id="PART_NegativeButton", control_type="Button")
+        exitConf.set_focus()
+        exitConf.invoke()
+        exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
+        exitConfConf.set_focus()
+        exitConfConf.invoke()
