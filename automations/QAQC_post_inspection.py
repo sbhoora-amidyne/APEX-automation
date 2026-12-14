@@ -31,12 +31,6 @@ def set_date(win, sid, date=None, time=None):
     if (ampm.upper() == "AM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12:02d}:{int(minute):02d}") or (ampm.upper() == "PM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12 + 12:02d}:{int(minute):02d}"):
         d.type_keys("{ENTER}")
 
-def set_text(win, sid, text):
-    box = win.child_window(auto_id=sid).child_window(auto_id="Answer", control_type="Edit")
-    box.set_focus()
-    box.type_keys("^a{DELETE}")
-    box.type_keys(text, with_spaces=True)
-
 def add_photo(win, sid, file_path = r"C:\Users\ShubhiBhoora\OneDrive - Amidyne Solutions\Pictures\Screenshots\Screenshot 2026-12-07 101739.png"):
     # PoleBarcodePhoto
     chooseBtn = win.child_window(auto_id=sid).child_window(auto_id="ChooseBtn", control_type="Button")
@@ -183,19 +177,11 @@ def qaqc_post_inspection_automation():
             win.type_keys("{TAB}")
             set_date(win, "Latestreviewdate", row['Latest Review Date+Time'].split(" ")[0], row['Latest Review Date+Time'].split(" ")[1])
 
-        # add_inspection(win)
-        # if int(row['Observation Photo(s)']) > 0:
-        #     add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
+        add_inspection(win)
+        if int(row['Observation Photo(s)']) > 0:
+            add_observation(win, int(row['Observation Photo(s)']), row['Observation Comments'])
 
-        # ######### EXIT WITHOUT SAVING FOR NOW
-        exit = win.child_window(auto_id="LeftBtn0", control_type="Button")
-        exit.set_focus()
-        exit.invoke()
-        exitConf = win.child_window(auto_id="PART_NegativeButton", control_type="Button")
-        exitConf.set_focus()
-        exitConf.invoke()
-        exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
-        exitConfConf.set_focus()
-        exitConfConf.invoke()
+        # ######### EXIT WITHOUT SAVING FOR NOW #########
+        exit_without_save(win)
         
         
