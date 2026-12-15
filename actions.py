@@ -1,8 +1,10 @@
 from pywinauto import Application, Desktop
+from pywinauto.keyboard import send_keys
 from pywinauto.uia_defines import IUIA
 from pywinauto.uia_element_info import UIAElementInfo
 import time
 from pathlib import Path
+from datetime import datetime
 
 # win.print_control_identifiers()
 
@@ -75,34 +77,49 @@ def choose_file(win, button, file_path, timeout=30):
 
 ###### APEX FORM ACTIONS ######
 
-def set_text(win, sid, text):
-    box = win.child_window(auto_id=sid).child_window(auto_id="Answer", control_type="Edit")
+def set_text(win, sid, text, aid="Answer"):
+    box = win.child_window(auto_id=sid).child_window(auto_id=aid, control_type="Edit")
     box.set_focus()
     box.type_keys("^a{DELETE}")
     box.type_keys(text, with_spaces=True)
 
-def set_date(win, sid, date=None, time=None):
+def iso_to_date_time(iso):
+    # "2026-10-28T21:49:14.6440000Z" → trim to 6 decimal places so Python can parse it
+    iso = iso.strip().rstrip("Z")[:26]
+    dt = datetime.fromisoformat(iso)
+    hour12 = dt.hour % 12 or 12
+    date_str = f"{dt.day}-{dt.strftime('%b')}-{dt.year}"              # "8-Oct-2026"
+    time_str = f"{hour12}:{dt.minute:02d}:{dt.strftime('%p')}"         # "9:49:PM"
+    return date_str, time_str
+
+def set_date(win, sid, date_str, time_str):
     """date: 'DD-MMM-YYYY', time: 'HH:MM:{AM/PM}'"""
-    day, month, year = date.split("-")
-    hour, minute, ampm = time.split(":")
+    day, month, year = date_str.split("-")
+    hour, minute, ampm = time_str.split(":")
     sec = win.child_window(auto_id=sid)
 
     d = sec.child_window(auto_id="PART_DateText", control_type="Edit")
     d.type_keys("^a{DELETE}")
-    d.type_keys(day)
-    d.type_keys("{TAB}")
-    d.type_keys("^a{DELETE}")
-    d.type_keys(month)
-    d.type_keys("{TAB}")
-    d.type_keys(year)
-    d.type_keys("{TAB}")
-    d.type_keys("^a{DELETE}")
-    d.type_keys(hour)
-    d.type_keys("{TAB}")
-    d.type_keys(minute)
-    d.type_keys("{TAB}")
-    if (ampm.upper() == "AM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12:02d}:{int(minute):02d}") or (ampm.upper() == "PM" and win.child_window(auto_id=sid).child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != f"{int(hour) % 12 + 12:02d}:{int(minute):02d}"):
-        d.type_keys("{ENTER}")
+    send_keys(day)
+    send_keys("{TAB}")
+    send_keys("^a{DELETE}")
+    send_keys(month)
+    send_keys("{TAB}")
+    send_keys(year)
+    send_keys("{TAB}")
+    send_keys("^a{DELETE}")
+    send_keys(str(int(hour)))          # "09" → "9"
+    send_keys("{TAB}")
+    send_keys(minute)
+    send_keys("{TAB}")
+
+    ampmBtn = win.child_window(auto_id="PART_AmPm", control_type="Button")
+    if ampmBtn.exists(timeout=1) and ampmBtn.window_text().upper() != ampm.upper():
+        ampmBtn.click_input()
+
+    expected = f"{int(hour) % 12 + (12 if ampm.upper() == 'PM' else 0):02d}:{int(minute):02d}"
+    if sec.child_window(auto_id="PART_TimeText", control_type="Edit").window_text() != expected:
+        send_keys("{ENTER}")
 
 
 def exit_without_save(win):
@@ -115,3 +132,22 @@ def exit_without_save(win):
         exitConfConf = win.child_window(auto_id="PART_AffirmativeButton", control_type="Button")
         exitConfConf.set_focus()
         exitConfConf.invoke()
+
+def tab_into_view(win, ctrl, max_tabs=150):
+    target = ctrl.element_info
+    for _ in range(max_tabs):
+        focused = UIAElementInfo(IUIA().iuia.GetFocusedElement())
+        if focused == target:
+            return
+        win.type_keys("{TAB}")
+    raise RuntimeError("Tab never reached the control")
+
+def scroll_into_view(win, ctrl, max_scrolls=60):
+    scroller = win.child_window(auto_id="WidgetScroller", control_type="Pane")
+    view = scroller.rectangle()
+    for _ in range(max_scrolls):
+        r = ctrl.rectangle()
+        if r.top >= view.top and r.bottom <= view.bottom:
+            return
+        scroller.wheel_mouse_input(wheel_dist=-2 if r.bottom > view.bottom else 2)
+    raise RuntimeError("Couldn't scroll into view")
