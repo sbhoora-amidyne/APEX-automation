@@ -1,3 +1,7 @@
 from automations.QAQC_post_inspection import qaqc_post_inspection_automation
+from automations.QAQC_remediation import qaqc_remediation_automation
+from automations.AECON_broadband import aecon_automation
 
-qaqc_post_inspection_automation()
+# qaqc_post_inspection_automation()
+# qaqc_remediation_automation()
+aecon_automation()
