@@ -47,7 +47,7 @@ def aecon_automation():
         combo = win.child_window(auto_id="untitled352_3a7_458_f22").child_window(auto_id="DropDown", control_type="ComboBox")
         tab_into_view(win, combo)
         combo.expand()
-        send_keys("A")                      # open the list
+        send_keys("A")
         send_keys("{ENTER}")
 
         completeBtn = win.child_window(title="COMPLETE", control_type="Button")
