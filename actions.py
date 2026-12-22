@@ -8,8 +8,8 @@ from datetime import datetime
 
 # win.print_control_identifiers()
 
-USERNAME = "sbhoora@amidyne.com"
-PASSWORD = "Prakhar.28"
+USERNAME = ""
+PASSWORD = ""
 INSTALLER = r"C:\Users\ShubhiBhoora\Downloads\apexapp_64Setup (1).exe"
 
 
