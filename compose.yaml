@@ -1,0 +1,28 @@
+# PDF Extract API
+# Start / update:  docker compose up -d --build
+# Logs:            docker compose logs -f
+# Stop:            docker compose down
+
+name: pdf-extract
+
+services:
+  pdf-extract:
+    build: .
+    image: pdf-extract
+    container_name: pdf-extract
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    volumes:
+      - pdf-work:/tmp/pdf_extract_jobs    # temp job files kept out of the container layer
+    networks:
+      automations:
+        aliases:
+          - pdf-extract
+
+volumes:
+  pdf-work:
+
+networks:
+  automations:
+    external: true
