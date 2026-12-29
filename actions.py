@@ -8,19 +8,25 @@ from datetime import datetime
 
 # win.print_control_identifiers()
 
-USERNAME = ""
-PASSWORD = ""
+USERNAME = "sbhoora@amidyne.com"
+PASSWORD = "Prakhar.28"
 INSTALLER = r"C:\Users\ShubhiBhoora\Downloads\apexapp_64Setup (1).exe"
 
 
 def load(INSTALLER, title):
-    Application(backend="uia").start(INSTALLER)
-
     win = Desktop(backend="uia").window(title=title)
+
+    if win.exists(timeout=2):                 # app already open -> just attach
+        print("App already open")
+    else:
+        Application(backend="uia").start(INSTALLER)
+
     win.wait("visible enabled ready", timeout=60)
     win.set_focus()
-
     return win
+
+def is_login_screen(win):
+    return win.child_window(auto_id="LoginIdBox", control_type="Edit").exists(timeout=3)
 
 def login(win, USERNAME, PASSWORD):
     username_input = win.child_window(auto_id="LoginIdBox", control_type="Edit").wait("visible enabled", timeout=30)
@@ -34,8 +40,13 @@ def login(win, USERNAME, PASSWORD):
 
 def login_and_load_app():
     win = load(INSTALLER, "APEX by Amidyne Solutions")
-    login(win, USERNAME, PASSWORD)
-    progressBarWait(win, timeout=60)
+
+    if is_login_screen(win):                  # only log in if the login box is showing
+        login(win, USERNAME, PASSWORD)
+        progressBarWait(win, timeout=60)
+    else:
+        print("Already logged in, skipping login")
+
     return win
 
 def progressBarWait(win, timeout=60):
@@ -45,7 +56,7 @@ def progressBarWait(win, timeout=60):
             break
         time.sleep(1)
 
-def tab_to(win, title, max_tabs=30):
+def tab_to(win, title, max_tabs=50):
     for _ in range(max_tabs):
         el = UIAElementInfo(IUIA().iuia.GetFocusedElement())
         if el.name == title:
@@ -151,3 +162,17 @@ def scroll_into_view(win, ctrl, max_scrolls=60):
             return
         scroller.wheel_mouse_input(wheel_dist=-2 if r.bottom > view.bottom else 2)
     raise RuntimeError("Couldn't scroll into view")
+
+def add_photo(win, sid, file_path = r"C:\Users\ShubhiBhoora\OneDrive - Amidyne Solutions\Pictures\Screenshots\Screenshot 2026-12-07 101739.png", clear=True):
+    # PoleBarcodePhoto
+    chooseBtn = win.child_window(auto_id=sid).child_window(auto_id="ChooseBtn", control_type="Button")
+    clearBtn = win.child_window(auto_id=sid).child_window(auto_id="ClearBtn", control_type="Button")
+
+    if clear and clearBtn.exists(timeout=2):
+        clearBtn.set_focus()
+        clearBtn.invoke()
+
+    if chooseBtn.exists(timeout=2):
+        chooseBtn.set_focus()
+        chooseBtn.invoke()
+        choose_file(win, chooseBtn, file_path)

@@ -1,7 +1,3 @@
-# REPLACE POLE - Enter new pole type and Pole Depth cols should BOTH be populated
-# MAKE-READY - Guy and Anchor Standard: populated with Guard???? OR Afer Work is complete - Full Photo: includes insulator changed/new/spec OR guy installed/spec/add OR Before work is complete - Full Photo: suspect insulator
-# NO WORK REQUIRED - After Work is complete - Full Photo: includes no work OR not/non suspect
-
 import os
 import re
 import pymupdf
@@ -9,7 +5,7 @@ import openpyxl
 import io
 from pathlib import Path   # FIXED: needed in iconic_resub_automation
 from PIL import Image
-from openpyxl.styles import Alignment
+from openpyxl.styles import Alignment, PatternFill
 import time
 from actions import *
 from pywinauto.uia_defines import IUIA
@@ -23,6 +19,7 @@ def pdfExtract():
     excel_file = os.path.join(pdf_folder, "pole_tracking.xlsx")
     paps_file = os.path.join(pdf_folder, "PAPs.xlsx")
 
+    # Excel column -> label in the PDF (lowercase, no spaces). "" = filled in another way.
     FIELDS = {
         "Pole Barcode": "information",
         "Feeder ID": "",
@@ -35,24 +32,25 @@ def pdfExtract():
         "Before Work Full": "beforeworkiscomplete-fullphotoofoldpole/assets",
         "After Work Full": "afterworkiscomplete-fullphotoofnewpole/assets",
         "After Work - New Barcode": "afterworkiscomplete-barcodephoto(ensurebarcodetextislegible/notblurry/noglare)",
+        "Pole Action": "",
+        "MRAC Action": "",
     }
-    LABEL_TO_COL = {v: k for k, v in FIELDS.items()}
+    LABEL_TO_COL = {v: k for k, v in FIELDS.items() if v}
 
     SKIP = ["Telecom Transferred", "INFO REQUIRED", "*INFO/PHOTOS REQUIRED"]
+    NA = ("", "NA")
 
-    # FIXED: load PAPs lookup ONCE, before the PDF loop
+    # PA -> (PAP, Op Centre), loaded once from PAPs.xlsx
     paps_wb = openpyxl.load_workbook(paps_file, data_only=True)
     paps_ws = paps_wb.active
 
     header = [str(c.value).strip() if c.value is not None else "" for c in paps_ws[1]]
-    pa_col = header.index("PA")
-    pap_col = header.index("PAP")
+    pa_col, pap_col, op_col = (header.index(h) for h in ("PA", "PAP", "OP Centre"))
 
-    PA_TO_PAP = {}
+    PA_LOOKUP = {}
     for r in paps_ws.iter_rows(min_row=2, values_only=True):
-        pa = r[pa_col]
-        if pa is not None:
-            PA_TO_PAP[str(pa).strip().upper()] = r[pap_col]
+        if r[pa_col] is not None:
+            PA_LOOKUP[str(r[pa_col]).strip().upper()] = (r[pap_col], r[op_col])
 
     headers = ["PDF File"] + list(FIELDS)
     wb = openpyxl.Workbook()
@@ -71,7 +69,8 @@ def pdfExtract():
         os.makedirs(output_folder, exist_ok=True)
 
         pdf_file = pymupdf.open(file)
-        beforeFull = beforeBarcode = afterFull = next = poleBarcode = False
+        beforeFull = beforeBarcode = afterFull = False
+        pending_col = None  # column waiting for its value in the next text block
 
         for page_index in range(len(pdf_file)):
             page = pdf_file.load_page(page_index)
@@ -87,16 +86,16 @@ def pdfExtract():
                         for line in block["lines"]
                     )
 
-                    if next and not text.startswith("FORM ID"):
+                    if pending_col and not text.startswith("FORM ID"):
                         if not any(s in text for s in SKIP):
-                            row[next] = text.strip()
-                        next = "Feeder ID" if next == "Pole Barcode" else False
+                            row[pending_col] = text.strip()
+                        pending_col = "Feeder ID" if pending_col == "Pole Barcode" else None
                         continue
 
                     t = "".join(text.split()).lower()
                     if "beforeworkiscomplete-fullphoto" in t:
                         beforeFull = True
-                    elif "beforeworkiscomplete-barcodephoto" in t:
+                    elif "beforeworkiscomplete-oldbarcodephoto" in t or "beforeworkiscomplete-barcodephoto" in t:
                         beforeBarcode = True
                     elif "afterworkiscomplete-fullphoto" in t:
                         afterFull = True
@@ -105,12 +104,12 @@ def pdfExtract():
                     acc = ""
                     for i, line in enumerate(lines):
                         acc += "".join(line.split()).lower()
-                        if acc in FIELDS.values():
+                        if acc in LABEL_TO_COL:
                             value = "\n".join(lines[i + 1:]).strip()
                             if value and not any(s in value for s in SKIP):
                                 row[LABEL_TO_COL[acc]] = value
                             elif not value:
-                                next = LABEL_TO_COL[acc]
+                                pending_col = LABEL_TO_COL[acc]
                             break
 
                 elif block["type"] == 1:
@@ -136,16 +135,45 @@ def pdfExtract():
 
         pdf_file.close()
 
-        parts = re.split(r"[ _]+", row["Feeder ID"].strip())
-        row["Op Centre"] = parts[2] if len(parts) > 2 else ""
+        # PAP and Op Centre both come from PAPs.xlsx, matched on PA
+        pa = re.sub(r"\D", "", row["PA"])[-5:]
+        row["PAP"], row["Op Centre"] = next((v for k, v in PA_LOOKUP.items() if len(pa) == 5 and pa in k), ("", ""))
 
-        # FIXED: set PAP BEFORE writing the row
-        row["PAP"] = PA_TO_PAP.get(row["PA"].strip().upper(), "")
+        # Temporary cleaned copies, used only for the checks below
+        info = row["Pole Info"].replace("/", "").strip().upper()
+        depth = row["Pole Depth"].replace("/", "").strip().upper()
+        guyAnchor = row["Guy and Anchor"].replace("/", "").strip().upper()
+        afterWork = row["After Work Full"].lower()
 
-        # FIXED: write the row once per PDF (was inside the PAPs loop)
+        # "suspect" contains "spec", so ignore "not suspect" when checking insulators
+        insulatorText = afterWork.replace("not suspect", "")
+        insulator = "insulator" in afterWork and any(w in insulatorText for w in ("changed", "new", "spec"))
+        guy = "guy" in afterWork and any(w in afterWork for w in ("installed", "spec"))
+
+        if info not in NA and depth not in NA:
+            row["Pole Action"] = "REPLACE POLE"
+        elif insulator or guy or guyAnchor not in NA:
+            row["Pole Action"] = "MAKE READY"
+            if "guy" in afterWork:
+                row["MRAC Action"] = "Anchor"
+            elif "insulator" in afterWork:
+                row["MRAC Action"] = "Suspect Insulator"
+            elif any(w in afterWork for w in ("barcode", "wire", "bus")):
+                row["MRAC Action"] = "Other"
+        elif afterWork.replace("/", "").strip() == "na" or "no work" in afterWork or "not suspect" in afterWork:
+            row["Pole Action"] = "NO WORK REQUIRED"
+        else:
+            row["Pole Action"] = ""
+        # otherwise Pole Action stays blank, including when After Work Full is blank
+
         row["PDF File"] = pdf_name
         ws.append([row.get(h, "") for h in headers])
         print(row)
+
+    fill = PatternFill("solid", fgColor="FFC000")
+    for cell in ws[1]:
+        if cell.value.lower() in ("mrac action", "pole action"):
+            cell.fill = fill
 
     for column in ws.columns:
         max_len = 0
@@ -159,16 +187,59 @@ def pdfExtract():
     wb.save(excel_file)
     print("Saved:", excel_file)
 
+
 ######## FORM SUBMISSION AUTOMATION BELOW ########
 
 def iconic_resub_automation():
+    pdf_folder = r"C:\Users\ShubhiBhoora\repositories\APEX-automation\pdfs"
     rows = load_rows(Path(r"C:\Users\ShubhiBhoora\repositories\APEX-automation\pdfs\pole_tracking.xlsx"))   # FIXED
     
     win = login_and_load_app()
 
-    for row in rows:
+    for row in rows[:1]:
         selectForm(win, "Broadband Iconic Form")
-
         win.child_window(auto_id="WidgetScroller", control_type="Pane").wait("visible", timeout=30)
-        set_text(win, "barcode", row['Pole Barcode'])
-        win.print_control_identifiers()
+
+        ###### SET USER, COMPANY, DATE INFO ######
+
+        set_text(win, "existingPoleBarcode", row['Pole Barcode'])
+        photo_folder = os.path.join(pdf_folder, Path(row["PDF File"]).stem)
+        add_photo(win, "existingPoleBarcodePhoto", str(list(Path(photo_folder).glob("barcodePhoto.*"))[0]), False)
+        
+        tab_into_view(win, win.child_window(auto_id="pap").child_window(auto_id="Answer", control_type="Edit"))
+        if not has_title(win, "pap"):
+            set_text(win, "pap", row["PAP"])
+
+        if not has_title(win, "pa"):
+            set_text(win, "pa", row["PA"])
+
+        add_photo(win, "existingSitePhoto", str(list(Path(photo_folder).glob("sitePhoto.*"))[0]), False)
+        # # win.print_control_identifiers()
+        if win.child_window(auto_id="opcentre_7ea", control_type="Pane").exists(timeout=1):
+            tab_into_view(win, win.child_window(auto_id="opcentre_7ea").child_window(auto_id="SearchBox", control_type="Edit"))
+            set_text(win, "opcentre_7ea", row['Op Centre'], "SearchBox") # set_text(win, "opcentre", row['Op Centre'], "SearchBox")
+            send_keys("{TAB}")
+            send_keys("{ENTER}")
+
+        tab_into_view(win, win.child_window(title="Tap Here", control_type="Button"))
+        if win.child_window(auto_id="stationfeeder_0f9", control_type="Pane").exists(timeout=1):
+            set_text(win, "stationfeeder_0f9", row['Feeder ID'])
+        
+        # win.print_control_identifiers()
+        if row['Pole Action'].strip() != "":
+            poleAction = win.child_window(auto_id="poleAction").child_window(auto_id="DropDown", control_type="ComboBox")
+            poleAction.expand()
+            send_keys("row['Pole Action']")
+            print("POLE", "'", row['Pole Action'], "'")
+            send_keys("{ENTER}")
+
+        for btn in win.descendants(title="No", control_type="Button"):
+            btn.set_focus()
+            btn.invoke()
+        
+        # win.descendants(title="Tap Here", control_type="Button")[0].set_focus()
+        # win.descendants(title="Tap Here", control_type="Button")[0].invoke()
+
+def has_title(win, auto_id):
+    pane = win.child_window(auto_id=auto_id, control_type="Pane")
+    return bool(pane.child_window(auto_id="Answer", control_type="Edit").window_text().strip())

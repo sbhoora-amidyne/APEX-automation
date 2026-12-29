@@ -8,12 +8,12 @@ from processExcel import load_rows
 def focused():
     return UIAWrapper(UIAElementInfo(IUIA().iuia.GetFocusedElement()))
 
-def add_photo(win, sid, file_path = r"C:\Users\ShubhiBhoora\OneDrive - Amidyne Solutions\Pictures\Screenshots\Screenshot 2026-12-07 101739.png"):
+def add_photo(win, sid, file_path = r"C:\Users\ShubhiBhoora\OneDrive - Amidyne Solutions\Pictures\Screenshots\Screenshot 2026-12-07 101739.png", clear=True):
     # PoleBarcodePhoto
     chooseBtn = win.child_window(auto_id=sid).child_window(auto_id="ChooseBtn", control_type="Button")
     clearBtn = win.child_window(auto_id=sid).child_window(auto_id="ClearBtn", control_type="Button")
 
-    if clearBtn.exists(timeout=2):
+    if clear and clearBtn.exists(timeout=2):
         clearBtn.set_focus()
         clearBtn.invoke()
 
