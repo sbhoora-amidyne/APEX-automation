@@ -3,13 +3,13 @@
 # Logs:            docker compose logs -f
 # Stop:            docker compose down
 
-name: pdf-extract
+name: iconic-pdf
 
 services:
-  pdf-extract:
+  iconic-pdf:
     build: .
-    image: pdf-extract
-    container_name: pdf-extract
+    image: iconic-pdf
+    container_name: iconic-pdf
     restart: unless-stopped
     ports:
       - "8003:8003"
@@ -18,7 +18,7 @@ services:
     networks:
       automations:
         aliases:
-          - pdf-extract
+          - iconic-pdf
 
 volumes:
   pdf-work:

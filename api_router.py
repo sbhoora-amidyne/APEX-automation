@@ -2,12 +2,12 @@
 
 HTTP can't carry a folder directly, so folders travel as .zip files:
 
-1. ``POST   /pdf-extract/jobs``                  create a job
-2. ``POST   /pdf-extract/jobs/{jobid}/files``    upload the zipped folder, or call
+1. ``POST   /iconic-pdf/jobs``                  create a job
+2. ``POST   /iconic-pdf/jobs/{jobid}/files``    upload the zipped folder, or call
                                                  once per file (raw body + X-filename)
-3. ``POST   /pdf-extract/jobs/{jobid}/extract``  process the PDFs
-4. ``GET    /pdf-extract/jobs/{jobid}/result``   download the result folder as a .zip
-5. ``DELETE /pdf-extract/jobs/{jobid}``          delete the job
+3. ``POST   /iconic-pdf/jobs/{jobid}/extract``  process the PDFs
+4. ``GET    /iconic-pdf/jobs/{jobid}/result``   download the result folder as a .zip
+5. ``DELETE /iconic-pdf/jobs/{jobid}``          delete the job
 """
 
 import logging
@@ -29,7 +29,7 @@ from openpyxl.styles import Alignment, PatternFill
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/pdf-extract", tags=["pdf-extract"])
+router = APIRouter(prefix="/iconic-pdf", tags=["iconic-pdf"])
 
 RESULT_FOLDER = "pdf_extract_results"
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024
