@@ -12,7 +12,7 @@ services:
     container_name: iconic-pdf
     restart: unless-stopped
     ports:
-      - "8003:8003"
+      - "8003:8000"
     volumes:
       - pdf-work:/tmp/pdf_extract_jobs    # temp job files kept out of the container layer
     networks:

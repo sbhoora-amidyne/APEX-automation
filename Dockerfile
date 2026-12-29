@@ -18,7 +18,7 @@ RUN useradd --create-home appuser \
     && chown appuser:appuser /tmp/pdf_extract_jobs
 USER appuser
 
-EXPOSE 8003
+EXPOSE 8000
 
 # Keep to one container: job files are not shared between copies
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8003"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
