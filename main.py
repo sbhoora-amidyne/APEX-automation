@@ -1,7 +1,11 @@
 from fastapi import FastAPI
+
 from api_router import router
 
-app = FastAPI()
+app = FastAPI(title="Iconic PDF API")
 app.include_router(router)
 
-# python -m uvicorn main:app --reload
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
