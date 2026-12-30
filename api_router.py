@@ -51,7 +51,7 @@ FIELDS = {
     "PAP": "",
     "Pole Info": "enternewpoletype/information(class2-55',etc.)",
     "Pole Depth": "poledepth",
-    "Guy and Anchor": "anchorstandard",
+    "Guy and Anchor": "guyandanchorstandard",
     "Before Work Full": "beforeworkiscomplete-fullphotoofoldpole/assets",
     "After Work Full": "afterworkiscomplete-fullphotoofnewpole/assets",
     "After Work - New Barcode": "afterworkiscomplete-barcodephoto(ensurebarcodetextislegible/notblurry/noglare)",
